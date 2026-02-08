@@ -1,0 +1,29 @@
+# --- Python Junk ---
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+.pytest_cache/
+
+# --- Android Junk ---
+.gradle/
+build/
+app/build/
+captures/
+*.iml
+.idea/
+local.properties
+.externalNativeBuild/
+.cxx/
+
+# --- Project Specific ---
+# Hum nahi chahte ki purani test audio files GitHub par jayein
+audio_uploads/*
+# Lekin hum chahte hain ki folder structure bana rahe
+!.gitkeep
+
+# --- OS Junk ---
+.DS_Store
+Thumbs.db
+desktop.ini
