@@ -20,18 +20,24 @@ def index():
 @app.route('/send_sos', methods=['POST'])
 def send_sos():
     try:
-        # Android kabhi-kabhi JSON header ke bina bhejta hai, isliye force=True
         data = request.get_json(force=True)
         lat = data.get('lat')
         lng = data.get('lng')
-        current_time = datetime.now().strftime("%I:%M:%S %p")
         
-        print(f"📍 DATA RECEIVED: Lat {lat}, Lng {lng}") # Terminal mein print karega
+        # ✅ CHANGE 1: Abhi ka waqt ek variable mein liya
+        now = datetime.now()
+        
+        # ✅ CHANGE 2: Date aur Time alag-alag nikaale
+        current_date = now.strftime("%d-%m-%Y")  # Format: 09-02-2026
+        current_time = now.strftime("%I:%M:%S %p") # Format: 07:30:00 PM
+        
+        print(f"📍 DATA RECEIVED: Lat {lat}, Lng {lng}, Date {current_date}")
 
         alerts.insert(0, {
             'id': len(alerts) + 1,
             'lat': str(lat),
             'lng': str(lng),
+            'date': current_date,  # ✅ CHANGE 3: Date yahan add ki
             'time': current_time,
             'audio': None
         })
@@ -41,12 +47,10 @@ def send_sos():
         return "Error", 400
 
 # --- AUDIO RECEIVER ---
-
 @app.route('/upload_audio', methods=['POST'])
 def upload_audio():
     try:
         if 'file' not in request.files:
-            print("❌ No file part")
             return "No file", 400
         
         file = request.files['file']
@@ -56,9 +60,6 @@ def upload_audio():
         filename = f"evidence_{datetime.now().strftime('%H%M%S')}.mp4"
         file.save(os.path.join(AUDIO_FOLDER, filename))
         
-        print(f"🎙️ AUDIO SAVED: {filename}")
-
-        # Link audio to latest alert
         if alerts:
             alerts[0]['audio'] = filename
             
@@ -66,16 +67,14 @@ def upload_audio():
     except Exception as e:
         print(f"❌ Error in Audio: {e}")
         return "Error", 500
-# --- AUDIO STREAMING ROUTE (Ye Naya Hai) ---
+
+# --- AUDIO STREAMING ---
 @app.route('/play_audio/<filename>')
 def play_audio(filename):
-    # Ye browser ko batata hai ki ye Audio file hai, cache mat karo
     response = send_from_directory(AUDIO_FOLDER, filename)
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     response.headers["Content-Type"] = "audio/mp4"
     return response
 
 if __name__ == '__main__':
-    # Debug mode ON aur Port 5001
     app.run(debug=True, port=5001)
-    
