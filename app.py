@@ -1,14 +1,20 @@
 import os
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify
 from datetime import datetime
+
+# ✅ CHANGE 1: Cloudinary Import kiya
+import cloudinary
+import cloudinary.uploader
 
 app = Flask(__name__)
 
-# Folder Setup
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AUDIO_FOLDER = os.path.join(BASE_DIR, 'static', 'audio')
-if not os.path.exists(AUDIO_FOLDER):
-    os.makedirs(AUDIO_FOLDER)
+# --- CONFIGURATION (Yahan apni details paste karni hain) ---
+cloudinary.config( 
+  cloud_name = "dqbfwy5uf", 
+  api_key = "363977977715599", 
+  api_secret = "b3AuJ5_LZKkYksa-o_eue0U6adY",
+  secure = True
+)
 
 alerts = []
 
@@ -16,7 +22,7 @@ alerts = []
 def index():
     return render_template('dashboard.html', alerts=alerts)
 
-# --- LOCATION RECEIVER ---
+# --- LOCATION RECEIVER (Ye Same rahega) ---
 @app.route('/send_sos', methods=['POST'])
 def send_sos():
     try:
@@ -24,29 +30,28 @@ def send_sos():
         lat = data.get('lat')
         lng = data.get('lng')
         
-        # ✅ CHANGE 1: Abhi ka waqt ek variable mein liya
+        # Time setup
         now = datetime.now()
+        current_date = now.strftime("%d-%m-%Y")
+        current_time = now.strftime("%I:%M:%S %p")
         
-        # ✅ CHANGE 2: Date aur Time alag-alag nikaale
-        current_date = now.strftime("%d-%m-%Y")  # Format: 09-02-2026
-        current_time = now.strftime("%I:%M:%S %p") # Format: 07:30:00 PM
-        
-        print(f"📍 DATA RECEIVED: Lat {lat}, Lng {lng}, Date {current_date}")
+        print(f"📍 DATA: Lat {lat}, Lng {lng}")
 
+        # Alert save kar rahe hain (Audio abhi None hai)
         alerts.insert(0, {
             'id': len(alerts) + 1,
             'lat': str(lat),
             'lng': str(lng),
-            'date': current_date,  # ✅ CHANGE 3: Date yahan add ki
+            'date': current_date,
             'time': current_time,
-            'audio': None
+            'audio': None  # Audio link baad mein aayega
         })
         return jsonify({"status": "Alert Received"}), 200
     except Exception as e:
-        print(f"❌ Error in Location: {e}")
+        print(f"❌ Error: {e}")
         return "Error", 400
 
-# ---- AUDIO RECEIVER ----
+# --- AUDIO RECEIVER (Yahan Bada Change hai) ---
 @app.route('/upload_audio', methods=['POST'])
 def upload_audio():
     try:
@@ -56,25 +61,25 @@ def upload_audio():
         file = request.files['file']
         if file.filename == '':
             return "No selected file", 400
-            
-        filename = f"evidence_{datetime.now().strftime('%H%M%S')}.mp4"
-        file.save(os.path.join(AUDIO_FOLDER, filename))
+
+        print("☁️ Uploading audio to Cloudinary...")
+
+        # ✅ CHANGE 2: File ko Laptop ki jagah Cloud par bheja
+        # Note: resource_type="video" rakhna zaroori hai (Cloudinary audio ko video maanta hai)
+        upload_result = cloudinary.uploader.upload(file, resource_type="video")
         
+        # Wahan se Link (URL) mila
+        audio_url = upload_result['secure_url']
+        print(f"✅ Uploaded! Link: {audio_url}")
+
+        # Latest alert mein wo Link save kar diya
         if alerts:
-            alerts[0]['audio'] = filename
+            alerts[0]['audio'] = audio_url
             
         return "File Uploaded", 200
     except Exception as e:
-        print(f"❌ Error in Audio: {e}")
+        print(f"❌ Upload Error: {e}")
         return "Error", 500
-
-# --- AUDIO STREAMING ---
-@app.route('/play_audio/<filename>')
-def play_audio(filename):
-    response = send_from_directory(AUDIO_FOLDER, filename)
-    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-    response.headers["Content-Type"] = "audio/mp4"
-    return response
 
 if __name__ == '__main__':
     app.run(debug=True, port=5001)
