@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <title>SOS Emergency Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
 
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
         body {
             margin: 0;
@@ -41,9 +44,17 @@
         }
 
         @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(0, 255, 136, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0); }
+            0% {
+                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(0, 255, 136, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0);
+            }
         }
 
         .grid {
@@ -64,10 +75,17 @@
             transition: transform 0.3s ease;
             animation: slideIn 0.5s ease-out;
         }
-        
+
         @keyframes slideIn {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
         }
 
         .alert-card:hover {
@@ -84,10 +102,15 @@
             gap: 10px;
             animation: flashText 1s infinite alternate;
         }
-        
+
         @keyframes flashText {
-            from { opacity: 1; }
-            to { opacity: 0.7; }
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0.7;
+            }
         }
 
         .time {
@@ -193,53 +216,53 @@
     </div>
 
     {% if not alerts %}
-        <div class="empty">
-            <p>No Active Threats Detected 🛡️</p>
-            <small style="font-size: 1rem; opacity: 0.5;">System is Monitoring...</small>
-        </div>
+    <div class="empty">
+        <p>No Active Threats Detected 🛡️</p>
+        <small style="font-size: 1rem; opacity: 0.5;">System is Monitoring...</small>
+    </div>
     {% else %}
-        <div class="grid">
-            {% for alert in alerts %}
-            <div class="alert-card">
-                <h3 class="alert-title">🚨 SOS Detected</h3>
-                
-                <div class="time">🕒 Time: {{ alert.time }}</div>
-                <div class="location">📍 Lat: {{ alert.lat }} <br> 📍 Lng: {{ alert.lng }}</div>
-                
-                <a href="https://www.google.com/maps/search/?api=1&query={{ alert.lat }},{{ alert.lng }}" 
-                   target="_blank" class="map-btn">
-                   🌍 Open Location Map
-                </a>
+    <div class="grid">
+        {% for alert in alerts %}
+        <div class="alert-card">
+            <h3 class="alert-title">🚨 SOS Detected</h3>
 
-                {% if alert.audio %}
-                <div class="audio-box">
-                    <div class="audio-label">🎙️ Audio Evidence</div>
-                    <audio controls preload="none">
-                        <source src="/play_audio/{{ alert.audio }}?t={{ alert.id }}" type="audio/mp4">
-                        Your browser does not support audio playback.
-                    </audio>
-                    <a href="/play_audio/{{ alert.audio }}" download class="download-link">
-                        ⬇ Download Evidence
-                    </a>
-                </div>
-                {% else %}
-                <div class="processing">
-                    ⏳ Processing Audio Signal...
-                </div>
-                {% endif %}
+            <div class="time">🕒 Time: {{ alert.time }}</div>
+            <div class="location">📍 Lat: {{ alert.lat }} <br> 📍 Lng: {{ alert.lng }}</div>
+
+            <a href="https://www.google.com/maps/search/?api=1&query={{ alert.lat }},{{ alert.lng }}" target="_blank"
+                class="map-btn">
+                🌍 Open Location Map
+            </a>
+
+            {% if alert.audio %}
+            <div class="audio-box">
+                <div class="audio-label">🎙️ Audio Evidence</div>
+                <audio controls preload="none">
+                    <source src="/play_audio/{{ alert.audio }}?t={{ alert.id }}" type="audio/mp4">
+                    Your browser does not support audio playback.
+                </audio>
+                <a href="/play_audio/{{ alert.audio }}" download class="download-link">
+                    ⬇ Download Evidence
+                </a>
             </div>
-            {% endfor %}
+            {% else %}
+            <div class="processing">
+                ⏳ Processing Audio Signal...
+            </div>
+            {% endif %}
         </div>
+        {% endfor %}
+    </div>
     {% endif %}
 
     <script>
         // 1. SIREN LOGIC (Smart Memory) 
         var siren = document.getElementById('siren-sound');
-        
+
         // Jinja se Latest Alert ki ID nikalo (Agar alerts hain toh)
         var latestAlertId = "{{ alerts[0].id if alerts else 'none' }}";
         var hasAlerts = {{ 'true' if alerts else 'false' }};
-        
+
         // Browser ki Memory check karo
         var lastPlayedId = sessionStorage.getItem('last_siren_id');
 
@@ -263,15 +286,15 @@
         if (hasAlerts && latestAlertId !== lastPlayedId) {
             console.log("New Alert Detected! Playing Siren...");
             playSirenBriefly();
-            
+
             // Memory mein save karlo ki "Ye wala baja diya hai"
             sessionStorage.setItem('last_siren_id', latestAlertId);
         } else {
             console.log("Siren already played for this alert. Staying silent.");
         }
 
-        // Agar autoplay block ho, toh click par bajao (Sirf agar naya hai)
-        document.body.addEventListener('click', function() {
+        // Agar autoplay nhi block ho, toh click par bajao (Sirf agar naya hai)
+        document.body.addEventListener('click', function () {
             if (hasAlerts && latestAlertId !== lastPlayedId && siren.paused) {
                 playSirenBriefly();
                 sessionStorage.setItem('last_siren_id', latestAlertId);
@@ -280,19 +303,19 @@
 
 
         // 2. SMART REFRESH LOGIC (Ye waisa hi hai)
-        setInterval(function() {
+        setInterval(function () {
             var audios = document.getElementsByTagName('audio');
             var isEvidencePlaying = false;
-            
+
             // Check karo evidence baj raha hai kya (Siren ko chhod ke)
-            for(var i = 0; i < audios.length; i++){
-                if(audios[i].id !== 'siren-sound' && !audios[i].paused && !audios[i].ended){
+            for (var i = 0; i < audios.length; i++) {
+                if (audios[i].id !== 'siren-sound' && !audios[i].paused && !audios[i].ended) {
                     isEvidencePlaying = true;
                     break;
                 }
             }
 
-            if(!isEvidencePlaying) {
+            if (!isEvidencePlaying) {
                 window.location.reload();
             } else {
                 console.log("Evidence playing. Skipping refresh.");
@@ -301,4 +324,5 @@
     </script>
 
 </body>
+
 </html>
